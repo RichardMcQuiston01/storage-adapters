@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 1.0.0
+
+The first stable release. It is the same code as `1.0.0-rc.1`; nothing changed in the release candidate period, and the changes in the rc entry below are the ones since 0.26.0.
+
+From this version the package follows the rules in `docs/versioning-policy.md`: the core contract, the wrappers, `createPersistence`, the 24 Stable entry points and their structural driver types change in a breaking way only in a major version. Entry points tagged `@experimental` (`/firebase`, `/firebase/realtime`, `/supabase`, `/react`, `/gcs`, `/google-drive`, `/google-sheets`, Postgres's `listener` and MySQL's `pollIntervalMs`) may change in a minor release. Support, deprecation and the supported environments are set out in the policy. Security problems are reported through GitHub's private vulnerability reporting (`SECURITY.md`).
+
 ## 1.0.0-rc.1
 
 First release candidate for 1.0.0. It is published under the `next` npm tag, so `npm install` still gets 0.26.0 until 1.0.0. From 1.0.0 the package follows the rules in `docs/versioning-policy.md`; the release candidate is not covered by them and can change before 1.0.0. Entry points tagged `@experimental` (`/firebase`, `/firebase/realtime`, `/supabase`, `/react`, `/gcs`, `/google-drive`, `/google-sheets`, Postgres's `listener` and MySQL's `pollIntervalMs`) stay outside the semver promise.
