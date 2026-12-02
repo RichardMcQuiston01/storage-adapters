@@ -1,6 +1,6 @@
 # Versioning, support and deprecation
 
-> **Draft defaults.** The numbers on this page (support windows, deprecation period, supported environments) are proposed defaults for review. They take effect at 1.0.0. Until then the package is 0.x and a minor release may break things, as the changelog shows.
+> **In effect from 1.0.0.** The support windows, deprecation period and supported environments below are the defaults set for the 1.0.0 release. Before 1.0.0 the package was 0.x, and a minor release could break things, as the changelog shows.
 
 This page says what you can rely on from 1.0.0 onward. Which entry points are Stable and which are Experimental is decided in the [export audit](export-audit.md).
 
