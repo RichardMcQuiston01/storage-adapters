@@ -462,7 +462,7 @@ void describe('neo4jAdapter: the constraint, label and sessions', () => {
     assert.ok(neo4j.statements.every((s) => !/CONSTRAINT/.test(s.query)));
   });
 
-  void it('reads in READ sessions and writes in WRITE sessions, adding the session settings it is given', async () => {
+  void it('lists in READ sessions and reads values and writes in WRITE sessions (they take the lock on the node), adding the session settings it is given', async () => {
     const neo4j = new FakeNeo4j();
     const adapter = adapterFor(neo4j, {
       createConstraint: false,
@@ -474,7 +474,7 @@ void describe('neo4jAdapter: the constraint, label and sessions', () => {
     expectOk(await removeKey(adapter, 'k'));
     assert.deepEqual(
       neo4j.statements.map((s) => s.mode),
-      ['WRITE', 'READ', 'READ', 'WRITE']
+      ['WRITE', 'WRITE', 'READ', 'WRITE']
     );
     assert.ok(
       neo4j.sessions.every(

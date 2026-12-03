@@ -92,12 +92,21 @@ const LONE_SURROGATE =
 /**
  * The statements, for one label. Writes take the node's lock first (`SET n.lock_`) and
  * only then read the revision: Neo4j does not lock a node for reading, so without this
- * two writers could both read revision 5 and both write 6.
+ * two writers could both read revision 5 and both write 6. Reads of a value and its
+ * revision take the lock as well, for the same reason: an unlocked read can see half of
+ * a write that is being applied.
  */
 function statementsFor(label: string): Readonly<Record<string, string>> {
   return {
     constraint: `CREATE CONSTRAINT ${label}_key_unique IF NOT EXISTS FOR (n:${label}) REQUIRE n.key IS UNIQUE`,
-    select: `MATCH (n:${label} {key: $key}) RETURN n.value AS value, n.revision AS revision`,
+    // A read takes the lock too. Without it a read that overlaps a write can come back with
+    // the value of one version and the revision of the next, and a writer that trusts that
+    // pair then overwrites an update with the same text (a lost update).
+    select: `MATCH (n:${label} {key: $key})
+SET n.lock_ = true
+WITH n, n.value AS value, n.revision AS revision
+REMOVE n.lock_
+RETURN value, revision`,
     // Creates the node, or fails on the uniqueness constraint if the key is taken.
     create: `CREATE (n:${label} {key: $key, value: $value, revision: 1, created_at: datetime(), updated_at: datetime()}) RETURN n.revision AS revision`,
     // Creates the node at revision 1, or replaces it and counts up. A node that has no
@@ -121,7 +130,13 @@ REMOVE n.lock_
 RETURN found AS revision, matched AS applied`,
     remove: `MATCH (n:${label} {key: $key}) DETACH DELETE n`,
     list: `MATCH (n:${label}) WHERE n.key STARTS WITH $prefix RETURN n.key AS key`,
-    many: `MATCH (n:${label}) WHERE n.key IN $keys RETURN n.key AS key, n.value AS value, n.revision AS revision`,
+    // Locks in key order, so two readers of the same keys cannot wait on each other.
+    many: `MATCH (n:${label}) WHERE n.key IN $keys
+WITH n ORDER BY n.key
+SET n.lock_ = true
+WITH n, n.key AS key, n.value AS value, n.revision AS revision
+REMOVE n.lock_
+RETURN key, value, revision`,
   };
 }
 
@@ -323,7 +338,7 @@ export function neo4jAdapter(options: Neo4jAdapterOptions): StorageAdapter {
   ): Promise<StoreResult<{ value: string; revision: number } | null>> => {
     try {
       await prepare();
-      const row = (await run(sql.select ?? '', { key }, 'READ'))[0];
+      const row = (await run(sql.select ?? '', { key }, 'WRITE'))[0];
       if (row === undefined) {
         return { ok: true, value: null };
       }
@@ -396,7 +411,7 @@ export function neo4jAdapter(options: Neo4jAdapterOptions): StorageAdapter {
   ): Promise<ReadonlyMap<string, StoredValue>> => {
     await prepare();
     const found = new Map<string, StoredValue>();
-    for (const row of await run(sql.many ?? '', { keys }, 'READ')) {
+    for (const row of await run(sql.many ?? '', { keys }, 'WRITE')) {
       const name: unknown = row.get('key');
       const value: unknown = row.get('value');
       const revision: number | undefined = revisionNumber(row.get('revision'));

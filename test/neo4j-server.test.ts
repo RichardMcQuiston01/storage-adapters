@@ -264,6 +264,63 @@ if (url === undefined || url === '') {
       });
     });
 
+    // A read that overlaps a write used to come back with the value of one version and the
+    // revision of the next, so a writer that trusted the pair overwrote an update with the
+    // same text. That showed up in about one round in nine with six writers, so this runs
+    // several rounds; two writers (the test above) rarely hit it.
+    void it(
+      'loses no update when six adapters count together, round after round',
+      { timeout: 120_000 },
+      async () => {
+        const writers = 6;
+        const increments = 15;
+        for (let round = 0; round < 20; round += 1) {
+          await withLabel(async (label) => {
+            const adapters: StorageAdapter[] = Array.from(
+              { length: writers },
+              () => adapterFor(label)
+            );
+            expectOk(
+              (await adapters[0]?.set('n', '0', { signal })) ?? {
+                ok: true,
+                value: { value: '' },
+              }
+            );
+            const bump = async (adapter: StorageAdapter): Promise<void> => {
+              for (let done = 0; done < increments;) {
+                const current = expectOk(await adapter.get('n', { signal }));
+                const next: string = String(Number(current?.value ?? '0') + 1);
+                const result = await adapter.set('n', next, {
+                  signal,
+                  ...(current?.revision === undefined
+                    ? {}
+                    : { ifRevision: current.revision }),
+                });
+                if (result.ok) {
+                  done += 1;
+                } else {
+                  assert.equal(result.code, 'conflict');
+                }
+              }
+            };
+            await Promise.all(adapters.map(bump));
+            const total = expectOk(
+              (await adapters[0]?.get('n', { signal })) ?? {
+                ok: true,
+                value: null,
+              }
+            );
+            assert.equal(
+              total?.value,
+              String(writers * increments),
+              `round ${String(round)} lost an update`
+            );
+            assert.equal(total?.revision, String(writers * increments + 1));
+          });
+        }
+      }
+    );
+
     void it('counts every unconditional write from several adapters', async () => {
       await withLabel(async (label) => {
         const adapters: StorageAdapter[] = [
