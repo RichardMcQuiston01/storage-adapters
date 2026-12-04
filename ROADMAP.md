@@ -67,6 +67,8 @@
   export audit is settled: 24 entry points are Stable and seven are Experimental
   (`@experimental`), and the key-encoding helpers are no longer exported.
 - **1.0.0**: the stable release, the same code as 1.0.0-rc.1, published under `latest`.
+- **1.0.1**: fixes a lost update in `/neo4j` when several writers share a key: reads of a
+  key now take the node's lock, so they never return half of a write that is being applied.
 - `dashboard-widgets-toolkit` 0.36.0 depends on this package and re-exports the
   wrappers, so its public API is unchanged.
 
