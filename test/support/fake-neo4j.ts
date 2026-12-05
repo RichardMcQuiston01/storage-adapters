@@ -148,7 +148,7 @@ export class FakeNeo4j implements Neo4jDriverLike {
       return [];
     }
     const select =
-      /^MATCH \(n:(\S+) \{key: \$key\}\) RETURN n\.value AS value, n\.revision AS revision$/.exec(
+      /^MATCH \(n:(\S+) \{key: \$key\}\) SET n\.lock_ = true WITH n, n\.value AS value, n\.revision AS revision REMOVE n\.lock_ RETURN value, revision$/.exec(
         text
       );
     if (select !== null) {
@@ -226,7 +226,7 @@ export class FakeNeo4j implements Neo4jDriverLike {
         .map((name) => row({ key: name }));
     }
     const many =
-      /^MATCH \(n:(\S+)\) WHERE n\.key IN \$keys RETURN n\.key AS key, n\.value AS value, n\.revision AS revision$/.exec(
+      /^MATCH \(n:(\S+)\) WHERE n\.key IN \$keys WITH n ORDER BY n\.key SET n\.lock_ = true WITH n, n\.key AS key, n\.value AS value, n\.revision AS revision REMOVE n\.lock_ RETURN key, value, revision$/.exec(
         text
       );
     if (many !== null) {

@@ -575,8 +575,12 @@ revision, so `ifRevision` is checked atomically across processes: two writers ho
 same revision cannot both win, and the loser is told the revision that beat it. A write
 without `ifRevision` replaces whatever is stored in one statement. A lock conflict (a
 deadlock, say) is retried; a write that lost its connection reports that it may or may not
-have been applied. In a cluster, give `sessionConfig` a `bookmarkManager` so a read sees
-your own earlier write.
+have been applied. A read of a key (`get`, and the reads behind change polling for
+`subscribe`) takes the node's lock too and runs in a write session, so it never returns half of a write
+that is being applied: Neo4j does not lock a node for reading, and without this a read
+could pair one version's value with the next version's revision. `list` still runs in a
+read session. In a cluster, give `sessionConfig` a `bookmarkManager` so a read sees your
+own earlier write.
 
 `list(prefix)` runs one query for the keys that start with the prefix and holds them all
 in memory. Neo4j cannot announce changes to a client, so `subscribe` hears only writes
