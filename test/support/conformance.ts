@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { runContention } from './contention.js';
 import type {
   StorageAdapter,
   StoredValue,
@@ -34,6 +35,12 @@ export interface ConformanceOptions {
    * elsewhere (another tab) are reported, as with Web Storage events.
    */
   readonly ownWrites: 'notifies' | 'silent';
+  /**
+   * Also run the contention test: six adapters made with `reopen` count up one key with a
+   * read and a conditional write, round after round, and no update may be lost. Turn it on
+   * for storage that several adapters (or processes) really share, and that has `reopen`.
+   */
+  readonly contention?: boolean;
 }
 
 const signal: AbortSignal = new AbortController().signal;
@@ -625,6 +632,32 @@ export function runConformance(
         });
       }
     });
+
+    if (options.contention === true) {
+      void describe('contention', () => {
+        void it(
+          'loses no update when six adapters count together, round after round',
+          { timeout: 600_000 },
+          () =>
+            runContention({
+              makeAdapters: async (count) => {
+                const subject = await options.create();
+                const reopen = subject.reopen;
+                assert.ok(reopen !== undefined, 'contention needs reopen');
+                return {
+                  adapters: [
+                    subject.adapter,
+                    ...Array.from({ length: count - 1 }, () => reopen()),
+                  ],
+                  cleanup: async () => {
+                    await subject.cleanup?.();
+                  },
+                };
+              },
+            })
+        );
+      });
+    }
 
     void describe('durability', () => {
       test('a second adapter over the same storage sees earlier writes', async (subject) => {

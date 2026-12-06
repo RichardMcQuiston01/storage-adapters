@@ -62,6 +62,7 @@ if (natsUrl === undefined || natsUrl === '') {
 
   runConformance('natsKvAdapter on a NATS server', {
     ownWrites: 'notifies',
+    contention: true,
     create: async () => {
       const connection: NatsConnection = await open();
       const bucket: KV = await new Kvm(connection).create(bucketName());

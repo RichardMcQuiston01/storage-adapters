@@ -103,6 +103,7 @@ if (serverUrl === undefined || serverUrl === '') {
 
   runConformance('couchDbAdapter on a CouchDB server', {
     ownWrites: 'notifies',
+    contention: true,
     create: async () => {
       const database: string = await createDatabase();
       return {

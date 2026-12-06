@@ -99,6 +99,7 @@ if (host === undefined || host === '') {
 
   runConformance('rethinkDbAdapter on a RethinkDB server', {
     ownWrites: 'notifies',
+    contention: true,
     create: () => {
       const table: string = freshTable();
       return {

@@ -89,6 +89,7 @@ if (contactPoint === undefined || contactPoint === '') {
 
   runConformance('cassandraAdapter on a Cassandra node', {
     ownWrites: 'notifies',
+    contention: true,
     create: () => {
       const table: string = freshTable();
       return {

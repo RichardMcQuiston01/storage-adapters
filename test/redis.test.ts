@@ -618,6 +618,7 @@ void describe('redisAdapter against a real Redis server', () => {
 
   runConformance('redisAdapter on a real server through ioredis', {
     ownWrites: 'notifies',
+    contention: true,
     create: () => {
       const prefix: string = freshPrefix();
       return {
