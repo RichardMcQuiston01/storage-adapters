@@ -84,6 +84,7 @@ if (url === undefined || url === '') {
 
   runConformance('rabbitMqAdapter on a RabbitMQ broker', {
     ownWrites: 'notifies',
+    contention: true,
     create: () => {
       const stream = freshStream();
       return {

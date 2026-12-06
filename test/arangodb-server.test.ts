@@ -93,6 +93,7 @@ if (serverUrl === undefined || serverUrl === '') {
 
   runConformance('arangoDbAdapter on an ArangoDB server', {
     ownWrites: 'notifies',
+    contention: true,
     create: () => {
       const collection: string = freshCollection();
       return {

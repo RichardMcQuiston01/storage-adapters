@@ -128,6 +128,7 @@ if (postgresUrl === undefined || postgresUrl === '') {
   after(() => pool.end());
   runConformance('postgresAdapter on a PostgreSQL server', {
     ownWrites: 'notifies',
+    contention: true,
     create: () => {
       const client: PostgresClientLike = pool;
       const table: string = freshTable();
@@ -206,6 +207,7 @@ if (mysqlUrl === undefined || mysqlUrl === '') {
   after(() => pool.end());
   runConformance('mysqlAdapter on a MySQL server', {
     ownWrites: 'notifies',
+    contention: true,
     create: () => {
       const client: MysqlClientLike = pool;
       const table: string = freshTable();

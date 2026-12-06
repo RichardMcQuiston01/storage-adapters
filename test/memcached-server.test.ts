@@ -66,6 +66,7 @@ if (server === undefined || server === '') {
 
   runConformance('memcachedAdapter on a Memcached server', {
     ownWrites: 'notifies',
+    contention: true,
     create: () => {
       const client: MemcacheClient = connect();
       const prefix: string = freshPrefix();

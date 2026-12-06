@@ -88,6 +88,7 @@ if (endpoint === undefined || endpoint === '') {
 
   runConformance('s3Adapter on an S3-compatible server', {
     ownWrites: 'notifies',
+    contention: true,
     create: () => {
       const prefix: string = freshPrefix();
       return {
